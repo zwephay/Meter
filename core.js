@@ -1,4 +1,13 @@
+/* =====================================================================
+   core.js — ဘုံအပိုင်း: login၊ session၊ API ခေါ်ဆိုမှု၊ helper function များ
+   ---------------------------------------------------------------------
+   * Session token ကို memory ထဲမှာပဲ ထား (browser storage / URL ထဲ မထည့်)
+   * API ခေါ်တာအားလုံး POST (password/token ကို URL ထဲ မပို့)
+   * ၂၀ မိနစ် မလှုပ်ရှားရင် အလိုအလျောက် Logout
+   * Tab module တွေ (single.js, daily.js ...) က ဒီ file ရဲ့ api() ကို သုံးတယ်
+   ===================================================================== */
 
+/* ---------- Clickjacking ကာကွယ် (iframe ထဲ ထည့်ပြီး လှည့်စားတာ) ---------- */
 (function () {
   if (window.top !== window.self) {
     try { window.top.location = window.self.location; } catch (e) { /* နောက်ထပ် မလုပ်နိုင်ရင် စာမျက်နှာ ဖျောက်ထားမယ် */ }
@@ -9,7 +18,7 @@
 })();
 
 const CONFIG = {
-  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyvS3MSxQN_PrG4EoxIXWJi1nq-evSKLOQ2rMsL38W7cRs6ZQQr7rlTwrnsCjKyiu7d/exec'
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxaTwdmyYF4aIbVEuL2FIAnwN_7qUQnHwHSXpN910CdFCWWAIZ-bv7J3mwD6FFerjFE2Q/exec'
 };
 /* မူလ module (code-guide.js, rate-sim.js, monthly.js) တွေ မပျက်အောင် ထားတဲ့ နာမည် — တကယ့် token မဟုတ်ပါ */
 var secretKey = '';
