@@ -18,7 +18,7 @@
 })();
 
 const CONFIG = {
-  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxaTwdmyYF4aIbVEuL2FIAnwN_7qUQnHwHSXpN910CdFCWWAIZ-bv7J3mwD6FFerjFE2Q/exec'
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyvS3MSxQN_PrG4EoxIXWJi1nq-evSKLOQ2rMsL38W7cRs6ZQQr7rlTwrnsCjKyiu7d/exec'
 };
 /* မူလ module (code-guide.js, rate-sim.js, monthly.js) တွေ မပျက်အောင် ထားတဲ့ နာမည် — တကယ့် token မဟုတ်ပါ */
 var secretKey = '';
