@@ -174,7 +174,6 @@
     groups.forEach(function (g) { newRates[g.rate] = g.rate; });
   }
 
-
   function buildTable() {
     $('rsRows').innerHTML = ''; $('rsKyatRows').innerHTML = '';
     groups.forEach(function (g) {
