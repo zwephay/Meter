@@ -3,9 +3,7 @@
   const main = document.querySelector('main');
   if (!nav || !main) return;
 
-  /* ================= ပြင်လို့ရတဲ့ setting များ ================= */
-  const CUR = '฿';        // ငွေကြေးသင်္ကေတ
-  /* ============================================================ */
+  const CUR = '฿';
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toNum = (v) => {
@@ -19,7 +17,6 @@
   const pct = (n) => (n === null || n === undefined) ? '—' : n.toFixed(2) + '%';
 
 
-  /* ================= CSS ================= */
   const css = document.createElement('style');
   css.textContent = `
     #pageLosses .ls-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
@@ -61,7 +58,6 @@
   `;
   document.head.appendChild(css);
 
-  /* ================= Tab + page ================= */
   const btn = document.createElement('button');
   btn.className = 'tab-btn'; btn.type = 'button'; btn.id = 'tabLosses'; btn.dataset.perm = 'losses';
   btn.textContent = 'Losses စာရင်း';
@@ -110,7 +106,6 @@
   });
   page.querySelector('#lsRefresh').addEventListener('click', () => load(true));
 
-  /* tooltip (event delegation) */
   page.addEventListener('mouseover', (e) => {
     const t = e.target.closest('[data-tip]');
     if (!t) return;
@@ -126,7 +121,6 @@
     if (e.target.closest('[data-tip]')) tip.classList.remove('show');
   });
 
-  /* ================= Data ================= */
   function normalize(raw) {
     return raw.map((r) => {
       const bought = toNum(r.bought), sold = toNum(r.sold);
@@ -158,7 +152,6 @@
     }
   }
 
-  /* ================= Charts (SVG) ================= */
   let gid = 0;
   function niceStep(raw) {
     if (raw <= 0) return 1;
@@ -245,7 +238,6 @@
     return legend + s;
   }
 
-  /* ================= Render ================= */
   function render() {
     const rows = visible();
     if (!rows.length) {
@@ -302,7 +294,6 @@
         </div>
       </div>`;
 
-    /* charts */
     const labels = rows.map((r) => r.month);
     const avgRef = overall !== null ? [{ value: overall, label: 'ပျမ်းမျှ ' + overall.toFixed(2) + '%', color: '#736c5c' }] : [];
     const c1 = chart({ type: 'line', labels, yFmt: (v) => v.toFixed(1) + '%', tipFmt: (v) => v.toFixed(2) + '%', refs: avgRef,
@@ -316,7 +307,6 @@
     const c4 = chart({ type: 'bar', labels, yFmt: (v) => f(v, 0), tipFmt: (v) => f(v), legend: true,
       series: [{ name: 'Losses (ယူနစ်)', color: '#d47b39', values: rows.map((r) => r.loss) }] });
 
-    /* table */
     const trs = rows.map((r) => `<tr>
         <td>${esc(r.month)}</td>
         <td>${f(r.bought)}</td><td>${f(r.sold)}</td><td>${f(r.loss)}</td>
