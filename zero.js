@@ -149,6 +149,7 @@
                 <button type="button" data-m="atleast" class="${state.mode === 'atleast' ? 'active' : ''}">အနည်းဆုံး (နှင့်အထက်)</button>
               </div>
               <input id="zrSearch" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Code ရှာရန်" value="${esc(state.q)}">
+              <button type="button" class="zr-act" id="zrDownload">Download လုပ်ရန်</button>
             </div>
             <div class="zr-reshead" id="zrResHead"></div>
             <div class="zr-scroll"><table class="zr-table" id="zrResTable"></table></div>
@@ -184,6 +185,43 @@
       ? `<button type="button" class="zr-act" id="zrMoreBtn">နောက်ထပ် ပြမည် (${f(state.rows.length, 0)} / ${f(state.total, 0)})</button>` : '';
   }
 
+  async function download(button) {
+    const n = state.sel, mode = state.mode, q = state.q;
+    const head = page.querySelector('#zrResHead');
+    const cell = (v) => {
+      let t = String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+      return '"' + t.replace(/"/g, '""') + '"';
+    };
+    button.disabled = true;
+    try {
+      let rows = [], total = 1;
+      while (rows.length < total) {
+        button.textContent = 'ပြင်ဆင်နေသည်... ' + rows.length;
+        const d = await api('zeroMembers', { n, mode, offset: rows.length, q });
+        if (d.error) { head.textContent = errText(d.error); return; }
+        total = d.total;
+        if (!d.rows.length) break;
+        rows = rows.concat(d.rows);
+      }
+      if (!rows.length) { head.textContent = 'Download လုပ်ရန် data မရှိပါ'; return; }
+      const lines = [['စဉ်', 'Code', 'အမည်', 'လိပ်စာ', 'လိုင်း', 'ကြိမ်ရေ', 'Zero ဖြစ်ခဲ့သော လများ']]
+        .concat(rows.map((r, i) => [i + 1, r.code, r.name, r.addr, r.line, r.count, r.months.join(', ')]))
+        .map((line) => line.map(cell).join(','));
+      const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'zero-unit-' + n + (mode === 'atleast' ? '-and-above' : '') + (q ? '-code-' + q : '') + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      head.textContent = 'ချိတ်ဆက်၍ မရပါ';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Download လုပ်ရန်';
+    }
+  }
+
   function syncRows() {
     page.querySelectorAll('#zrCountTable tbody tr').forEach((tr) => tr.classList.toggle('sel', state.mode === 'exact' && Number(tr.dataset.n) === state.sel));
   }
@@ -213,5 +251,7 @@
       return;
     }
     if (e.target.closest('#zrMoreBtn')) loadMembers(false);
+    const dl = e.target.closest('#zrDownload');
+    if (dl) download(dl);
   });
 })();
