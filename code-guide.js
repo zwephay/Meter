@@ -53,7 +53,6 @@
     list.innerHTML = '<div class="cg-msg">' + esc(t) + '</div>';
   }
 
-
   function load() {
     if (state === 'loading' || state === 'ready') return;
     if (typeof CONFIG === 'undefined' || typeof secretKey === 'undefined' || !secretKey) return;
