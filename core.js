@@ -208,7 +208,25 @@ function showPage(which){
   const $ = (id) => document.getElementById(id);
 
   /* ---- API ခေါ်ဆိုမှု (POST + JSON၊ token က body ထဲမှာ) ---- */
-  async function api(action, params) {
+  /* ---- memory cache (login ဝင်ချိန် ကြိုယူထားတဲ့ data၊ ၁၀ မိနစ်) ---- */
+  const CACHEABLE = ['simData', 'monthly', 'debtSummary', 'losses', 'zero', 'zeroMembers', 'tiers', 'tierMembers', 'daily'];
+  const cache = new Map();
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && /Refresh|ပြန်ယူ/.test(b.textContent)) cache.clear();
+  }, true);
+  function api(action, params) {
+    if (CACHEABLE.indexOf(action) < 0) return rawApi(action, params);
+    const key = action + JSON.stringify(Object.entries(params || {}).map(([k, v]) => [k, String(v)]).sort());
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < 600000) return hit.p;
+    const p = rawApi(action, params);
+    cache.set(key, { at: Date.now(), p: p });
+    p.then((d) => { if (!d || d.error) cache.delete(key); }, () => cache.delete(key));
+    return p;
+  }
+
+  async function rawApi(action, params) {
     const body = Object.assign({}, params || {}, { action: action });
     if (token) body.token = token;
     let res;
