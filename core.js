@@ -196,11 +196,23 @@ function showPage(which){
     const b = e.target.closest('button');
     if (b && /Refresh|ပြန်ယူ/.test(b.textContent)) cache.clear();
   }, true);
-  function api(action, params) {
+  async function api(action, params) {
+    if (action !== 'zeroMembers' && action !== 'tierMembers') return cached(action, params);
+    const p = params || {}, zero = action === 'zeroMembers';
+    const d = await cached(action, zero ? { n: 1, mode: 'atleast', all: 1 } : { month: p.month, all: 1 });
+    if (d.error) return d;
+    if (!d.all) return cached(action, params);
+    const q = String(p.q || ''), offset = Number(p.offset) || 0;
+    const list = d.rows.filter((r) => (zero
+      ? (p.mode === 'atleast' ? r.count >= Number(p.n) : r.count === Number(p.n))
+      : r.tier === Number(p.tier)) && (!q || String(r.code).indexOf(q) !== -1));
+    return { month: d.month, total: list.length, offset: offset, rows: list.slice(offset, offset + 250) };
+  }
+  function cached(action, params) {
     if (CACHEABLE.indexOf(action) < 0) return rawApi(action, params);
     const key = action + JSON.stringify(Object.entries(params || {}).map(([k, v]) => [k, String(v)]).sort());
     const hit = cache.get(key);
-    if (hit && Date.now() - hit.at < 600000) return hit.p;
+    if (hit && Date.now() - hit.at < 3600000) return hit.p;
     const p = rawApi(action, params);
     cache.set(key, { at: Date.now(), p: p });
     p.then((d) => { if (!d || d.error) cache.delete(key); }, () => cache.delete(key));
