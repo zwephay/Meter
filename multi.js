@@ -3,13 +3,11 @@
   const main = document.querySelector('main');
   if (!nav || !main) return;
 
-  /* ---- tab button ---- */
   const btn = document.createElement('button');
   btn.className = 'tab-btn'; btn.id = 'tabMulti'; btn.type = 'button'; btn.dataset.perm = 'lookup';
   btn.textContent = 'Code များ နှိုင်းယှဉ်ရန်';
   nav.appendChild(btn);
 
-  /* ---- page ---- */
   const page = document.createElement('div');
   page.id = 'pageMulti'; page.style.display = 'none';
   page.innerHTML = `
@@ -44,7 +42,6 @@
 
   btn.addEventListener('click', () => showPage('multi'));
 
-  /* ================= Multi-code comparison ================= */
   const MAX_CODES = 5;
   let multiCodes = [];
   let multiData = [];
