@@ -228,7 +228,6 @@
   page.addEventListener('pointerleave', () => tip.classList.remove('on'));
   addEventListener('scroll', () => tip.classList.remove('on'), true);
 
-  /* login ဝင်ပြီးတာနဲ့ Dashboard ဖွင့်ပြီး data ကြိုယူ (password ပြောင်းရန် လိုနေရင် မယူသေး) */
   let started = false;
   const start = () => {
     if (started || !app.classList.contains('show') || !hasPerm('losses')) return;
