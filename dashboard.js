@@ -185,7 +185,7 @@
       () => run(['dbDays'], 'dailySummary', lastMonthPaid, drawDays),
       () => hasPerm('simData') && api('simData'),
       () => hasPerm('monthly') && api('monthly').then((d) => d.months && d.months.length && Promise.all([
-        api('monthly', { month: d.months[d.months.length - 1] }), api('monthly', { month: '__all__' })]))
+        ...d.months.slice(-24).map((m) => api('monthly', { month: m })), api('monthly', { month: '__all__' })]))
     ];
     const bar = page.querySelector('.db-prog'), total = jobs.length;
     let done = 0;
