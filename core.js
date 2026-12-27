@@ -1,16 +1,7 @@
-/* =====================================================================
-   core.js — ဘုံအပိုင်း: login၊ session၊ API ခေါ်ဆိုမှု၊ helper function များ
-   ---------------------------------------------------------------------
-   * Session token ကို memory ထဲမှာပဲ ထား (browser storage / URL ထဲ မထည့်)
-   * API ခေါ်တာအားလုံး POST (password/token ကို URL ထဲ မပို့)
-   * ၂၀ မိနစ် မလှုပ်ရှားရင် အလိုအလျောက် Logout
-   * Tab module တွေ (single.js, daily.js ...) က ဒီ file ရဲ့ api() ကို သုံးတယ်
-   ===================================================================== */
 
-/* ---------- Clickjacking ကာကွယ် (iframe ထဲ ထည့်ပြီး လှည့်စားတာ) ---------- */
 (function () {
   if (window.top !== window.self) {
-    try { window.top.location = window.self.location; } catch (e) { /* နောက်ထပ် မလုပ်နိုင်ရင် စာမျက်နှာ ဖျောက်ထားမယ် */ }
+    try { window.top.location = window.self.location; } catch (e) {  }
     return;
   }
   const s = document.getElementById('antiClickjack');
@@ -20,10 +11,8 @@
 const CONFIG = {
   SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxaTwdmyYF4aIbVEuL2FIAnwN_7qUQnHwHSXpN910CdFCWWAIZ-bv7J3mwD6FFerjFE2Q/exec'
 };
-/* မူလ module (code-guide.js, rate-sim.js, monthly.js) တွေ မပျက်အောင် ထားတဲ့ နာမည် — တကယ့် token မဟုတ်ပါ */
 var secretKey = '';
 
-/* ---------- Helper functions (module အားလုံး သုံးတယ်) ---------- */
 function normCode(v){ return String(v ?? '').trim().replace(/\.0+$/,''); }
 function headerIndex(headerRow, needle){ return headerRow.findIndex(h => (h||'').toString().trim() === needle); }
 function fmtNum(v){
@@ -55,7 +44,6 @@ function animateNumber(el, target, prefix = ''){
   requestAnimationFrame(step);
 }
 
-/** Server က ပြန်လာတဲ့ error code → မြန်မာစာ */
 function errText(code){
   const m = {
     unauthorized: 'Session သက်တမ်းကုန်သွားပါပြီ — ပြန်ဝင်ပါ',
@@ -74,7 +62,6 @@ function errText(code){
   return m[code] || 'အမှားတစ်ခု ဖြစ်သွားပါသည်';
 }
 
-/* ---------- Chart helpers (single.js သုံးတယ်) ---------- */
 function buildSmoothPath(points){
   if (points.length < 2) return `M ${points[0].x} ${points[0].y}`;
   let d = `M ${points[0].x} ${points[0].y}`;
@@ -174,7 +161,6 @@ function showTooltip(wrapEl, evt, c){
 }
 function hideTooltip(wrapEl){ wrapEl.querySelector('.tt').classList.remove('show'); }
 
-/* ---------- Page switch (single / multi) ---------- */
 function showPage(which){
   const multi = which === 'multi';
   const target = document.getElementById(multi ? 'pageMulti' : 'pageSingle');
@@ -191,13 +177,10 @@ function showPage(which){
   if (focusEl) focusEl.focus();
 }
 
-/* =====================================================================
-   Session / Auth — token ကို closure ထဲမှာပဲ သိမ်းတယ်
-   ===================================================================== */
 (function () {
   const nativeFetch = window.fetch.bind(window);
-  const IDLE_MS = 20 * 60 * 1000;        // မလှုပ်ရှားရင် ၂၀ မိနစ်မှာ logout
-  const WARN_MS = 60 * 1000;             // logout မတိုင်ခင် ၁ မိနစ်မှာ သတိပေး
+  const IDLE_MS = 20 * 60 * 1000;
+  const WARN_MS = 60 * 1000;
 
   let token = '';
   let user = null;
@@ -207,8 +190,6 @@ function showPage(which){
 
   const $ = (id) => document.getElementById(id);
 
-  /* ---- API ခေါ်ဆိုမှု (POST + JSON၊ token က body ထဲမှာ) ---- */
-  /* ---- memory cache (login ဝင်ချိန် ကြိုယူထားတဲ့ data၊ ၁၀ မိနစ်) ---- */
   const CACHEABLE = ['simData', 'monthly', 'debtSummary', 'losses', 'zero', 'zeroMembers', 'tiers', 'tierMembers', 'daily'];
   const cache = new Map();
   document.addEventListener('click', (e) => {
@@ -248,7 +229,6 @@ function showPage(which){
   window.api = api;
   window.callApi = (code) => api('lookup', { code: normCode(code) });
 
-  /* ---- မူလ module (GET ?action=..&key=..) တွေကို POST+token အဖြစ် အလိုအလျောက် ပြောင်းပေး ---- */
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     if (url.indexOf(CONFIG.SCRIPT_URL + '?') === 0) {
@@ -264,13 +244,12 @@ function showPage(which){
   window.hasPerm = (action) => !!(user && user.perms && user.perms.indexOf(action) >= 0);
   window.currentUser = () => (user ? { name: user.name, role: user.role } : null);
 
-  /* ---- Logout ---- */
   function forceLogout(reason) {
     if (loggingOut) return;
     loggingOut = true;
     try { sessionStorage.setItem('ml_reason', reason || ''); } catch (e) {}
     token = ''; user = null;
-    location.reload();                         // memory ထဲက data အကုန် ရှင်းပစ်
+    location.reload();
   }
   async function logout() {
     if (loggingOut) return;
@@ -279,7 +258,6 @@ function showPage(which){
   }
   window.forceLogout = forceLogout;
 
-  /* ---- Idle timer ---- */
   function touch() { lastActivity = Date.now(); const w = $('idleWarn'); if (w) w.hidden = true; }
   ['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach((ev) => document.addEventListener(ev, () => { if (user) touch(); }, { passive: true }));
   setInterval(() => {
@@ -290,7 +268,6 @@ function showPage(which){
     if (w) w.hidden = !(IDLE_MS - idle <= WARN_MS);
   }, 5000);
 
-  /* ---- Login UI ---- */
   const loginScreen = $('loginScreen'), loginCard = $('loginCard'), loginBtn = $('loginBtn');
   const loginError = $('loginError'), appEl = $('app');
   const userInput = $('userInput'), pwInput = $('pwInput');
@@ -312,7 +289,7 @@ function showPage(which){
     loginBtn.classList.add('loading'); loginBtn.disabled = true; loginError.classList.remove('show');
     try {
       const r = await api('login', { username: u, password: p });
-      pwInput.value = '';                               // password ကို ချက်ချင်း ဖျက်
+      pwInput.value = '';
       if (r.error === 'invalid') showLoginError('Username သို့မဟုတ် Password မှားနေပါသည်');
       else if (r.error === 'locked') showLoginError('မှားလွန်းလို့ ခဏပိတ်ထားပါသည် — ' + Math.max(1, Math.ceil((r.retryAfter || 900) / 60)) + ' မိနစ်ခန့် စောင့်ပါ');
       else if (r.error) showLoginError(errText(r.error));
@@ -329,7 +306,6 @@ function showPage(which){
   function applyUserUI() {
     $('userChip').textContent = user.name + ' · ' + user.role;
     document.querySelectorAll('.tab-btn[data-perm]').forEach((b) => { b.style.display = window.hasPerm(b.dataset.perm) ? '' : 'none'; });
-    // Watermark — screenshot ပေါက်ကြားရင် ဘယ်သူ့ဆီက ဆိုတာ ခြေရာခံနိုင်ဖို့
     const d = new Date(), stamp = d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="280" height="170"><text x="20" y="100" transform="rotate(-24 140 85)" font-family="monospace" font-size="15" fill="#000">'
       + esc(user.name) + ' · ' + stamp + '</text></svg>';
@@ -349,7 +325,6 @@ function showPage(which){
 
   $('logoutBtn').addEventListener('click', logout);
 
-  /* ---- Password ပြောင်းတဲ့ modal ---- */
   const modal = $('pwModal'), cpCur = $('cpCurrent'), cpNew = $('cpNew'), cpConf = $('cpConfirm');
   const cpErr = $('cpError'), cpMeter = $('cpMeter'), cpHint = $('cpHint');
   let forced = false;
@@ -412,7 +387,6 @@ function showPage(which){
     finally { $('cpSave').disabled = false; }
   });
 
-  /* ---- စာမျက်နှာ ပြန်ဖွင့်တဲ့အခါ logout အကြောင်းရင်း ပြ ---- */
   try {
     const why = sessionStorage.getItem('ml_reason');
     sessionStorage.removeItem('ml_reason');
