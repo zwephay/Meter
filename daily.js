@@ -26,7 +26,6 @@
   const toDate = (p) => new Date(p.y, p.mo - 1, p.d);
 
 
-  /* ================= CSS ================= */
   const css = document.createElement('style');
   css.textContent = `
     #pageDaily{position:relative}
@@ -134,11 +133,10 @@
   dateEl.value = `${t.getDate()}/${t.getMonth() + 1}/${t.getFullYear()}`;
 
 
-  /* ================= Calendar picker ================= */
   const MONTHS = ['ဇန်နဝါရီ', 'ဖေဖော်ဝါရီ', 'မတ်', 'ဧပြီ', 'မေ', 'ဇွန်', 'ဇူလိုင်', 'ဩဂုတ်', 'စက်တင်ဘာ', 'အောက်တိုဘာ', 'နိုဝင်ဘာ', 'ဒီဇင်ဘာ'];
-  const WDAYS = ['လာ', 'ဂါ', 'ဟူး', 'ကြာ', 'သော', 'နေ', 'နွေ'];   // တနင်္လာ စတင်
+  const WDAYS = ['လာ', 'ဂါ', 'ဟူး', 'ကြာ', 'သော', 'နေ', 'နွေ'];
   const view = { y: t.getFullYear(), m: t.getMonth() };
-  let calTarget = null;   // { input, wrap }
+  let calTarget = null;
 
   function renderCal() {
     const sel = calTarget ? parseDMY(calTarget.input.value) : null;
@@ -197,7 +195,6 @@
     input.value = txt;
     closeCal();
     if (mode === 'single') { run(); return; }
-    // အပိုင်းအခြား - "မှ" ရွေးတဲ့အခါ "အထိ" က ကွက်လပ်/ပိုစောနေရင် တူအောင်ထားပေးမယ်
     if (input === dateEl) {
       const pf = parseDMY(txt), pt = parseDMY(dateToEl.value);
       if (!pt || toDate(pt) < toDate(pf)) dateToEl.value = txt;
@@ -246,7 +243,6 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCal(); });
 
 
-  /* ================= Mode (တစ်ရက် / ရက်အပိုင်းအခြား) ================= */
   modeEl.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-m]');
     if (!b || b.dataset.m === mode) return;
@@ -325,7 +321,7 @@
         baht: { codes: new Set(), unit: 0, cost: 0, n: 0 },
         kyat: { codes: new Set(), unit: 0, cost: 0, n: 0 }
       };
-      const dayMap = new Map();   // ရက်စွဲ -> အကျဉ်း (စီထားပြီးသား အစဉ်အတိုင်း)
+      const dayMap = new Map();
 
       const body = rows.map((r, i) => {
         const kyat = isKyat(r.code);
@@ -372,7 +368,6 @@
           ${footRow('ကျပ်ငွေ စုစုပေါင်း', tot.kyat, true)}
         </tfoot>`;
 
-      /* ---- ရက်အပိုင်းအခြား: နေ့အလိုက် အကျဉ်း ---- */
       if (range) {
         const hasKyat = tot.kyat.n > 0;
         const allCodes = new Set([...tot.baht.codes, ...tot.kyat.codes]);
