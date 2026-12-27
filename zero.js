@@ -6,7 +6,6 @@
   const f = (n, d = 1) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d });
   const dash = '<span class="empty-cell">—</span>';
 
-  /* ================= CSS ================= */
   const css = document.createElement('style');
   css.textContent = `
     #pageZero .zr-toolbar{display:flex;justify-content:flex-end;margin-bottom:14px}
@@ -49,7 +48,6 @@
   `;
   document.head.appendChild(css);
 
-  /* ================= Tab + page ================= */
   const btn = document.createElement('button');
   btn.className = 'tab-btn'; btn.type = 'button'; btn.id = 'tabZero'; btn.dataset.perm = 'zero';
   btn.textContent = 'Zero Unit';
@@ -78,7 +76,6 @@
   });
   page.querySelector('#zrRefresh').addEventListener('click', () => { state.loaded = false; load(); });
 
-  /* ================= Data ================= */
   async function load() {
     bodyEl.innerHTML = '<div class="state-box"><div class="big">ရှာဖွေနေသည်...</div></div>';
     try {
@@ -100,14 +97,13 @@
     if (reset) { state.rows = []; state.total = 0; }
     try {
       const d = await api('zeroMembers', { n: state.sel, mode: state.mode, offset, q: state.q });
-      if (my !== reqId) return;               // ပိုနောက်ကျတဲ့ request ရှိပြီဆိုရင် ဒီဟာကို ကျော်
+      if (my !== reqId) return;
       if (d.error) { page.querySelector('#zrResHead').textContent = errText(d.error); return; }
       state.rows = state.rows.concat(d.rows); state.total = d.total;
     } catch (e) { if (my === reqId) page.querySelector('#zrResHead').textContent = 'ချိတ်ဆက်၍ မရပါ'; return; }
     renderResult();
   }
 
-  /* ================= Render ================= */
   function render() {
     const s = state.sum, buckets = s.buckets, total = s.total, maxN = s.maxN;
     const maxK = Math.max(...Object.values(buckets), 1);
@@ -188,7 +184,6 @@
       ? `<button type="button" class="zr-act" id="zrMoreBtn">နောက်ထပ် ပြမည် (${f(state.rows.length, 0)} / ${f(state.total, 0)})</button>` : '';
   }
 
-  /* ================= Events ================= */
   function syncRows() {
     page.querySelectorAll('#zrCountTable tbody tr').forEach((tr) => tr.classList.toggle('sel', state.mode === 'exact' && Number(tr.dataset.n) === state.sel));
   }
