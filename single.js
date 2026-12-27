@@ -3,13 +3,11 @@
   const main = document.querySelector('main');
   if (!nav || !main) return;
 
-  /* ---- tab button ---- */
   const tab = document.createElement('button');
   tab.className = 'tab-btn active'; tab.id = 'tabSingle'; tab.type = 'button'; tab.dataset.perm = 'lookup';
   tab.textContent = 'Code တစ်ခု ရှာရန်';
   nav.appendChild(tab);
 
-  /* ---- page ---- */
   const page = document.createElement('div');
   page.id = 'pageSingle';
   page.innerHTML = `
@@ -86,7 +84,6 @@
 
   tab.addEventListener('click', () => showPage('single'));
 
-  /* ================= Search ================= */
   async function runSearch() {
     const code = normCode(document.getElementById('codeInput').value);
     const stateBox = document.getElementById('stateBox');
