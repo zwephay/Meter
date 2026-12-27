@@ -23,6 +23,8 @@
   .db-card{background:var(--card-bg);border:1px solid var(--border-soft);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-card);min-width:0}
   .db-lbl{font-size:12.5px;color:var(--text-muted)}
   .db-val{font-size:clamp(18px,3cqw,26px);font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .db-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+  .db-stats>div{border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px}
   .db-up{color:var(--green-text)} .db-down{color:var(--red)}
   #pageDash svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
   .db-line{stroke-dasharray:1;stroke-dashoffset:1;animation:dbDraw 1.1s ease-out forwards}
@@ -151,7 +153,16 @@
   }
   function drawZero(d) {
     $('dbZeroT').textContent = 'Zero unit ဖြစ်ဖူးသော မီတာ ' + f(d.total || 0) + ' လုံး';
-    $('dbZero').innerHTML = columns(Object.keys(d.buckets || {}).map(Number).sort((a, b) => a - b).map((n) => ({ label: n + ' ကြိမ်', v: d.buckets[n], tip: n + ' ကြိမ်\n' + f(d.buckets[n]) + ' လုံး' })), 'var(--blue-2)');
+    $('dbZero').innerHTML = columns(Object.keys(d.buckets || {}).map(Number).sort((a, b) => a - b).map((n) => ({ label: n + ' ကြိမ်', v: d.buckets[n], tip: n + ' ကြိမ်\n' + f(d.buckets[n]) + ' လုံး' })), 'var(--blue-2)') + zeroStats(d);
+  }
+  function zeroStats(d) {
+    if (!d.total) return '';
+    const avg = Object.keys(d.buckets).reduce((a, n) => a + n * d.buckets[n], 0) / d.total;
+    return '<div class="db-stats">' + [
+      ['Zero ဖြစ်ဖူးသော မီတာ စုစုပေါင်း', f(d.total), 'လုံး၊ အနည်းဆုံး ၁ ကြိမ်', 'var(--green-text)'],
+      ['အများဆုံး ကြိမ်ရေ', d.maxN + ' ကြိမ်', f(d.buckets[d.maxN] || 0) + ' လုံး', 'var(--red)'],
+      ['ပျမ်းမျှ ကြိမ်ရေ', avg.toFixed(2), 'မီတာတစ်လုံးလျှင်', 'var(--orange-2)']
+    ].map(([l, v, sub, c]) => `<div><div class="db-lbl">${l}</div><div class="db-val" style="color:${c}">${v}</div><div class="db-lbl">${sub}</div></div>`).join('') + '</div>';
   }
   function drawTiers(d) {
     $('dbTierT').textContent = 'ယူနစ်အလွှာအလိုက် မီတာ ' + (d.month || '');
