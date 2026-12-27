@@ -123,25 +123,12 @@
   const r_ = (s) => s.length > 8 ? s.slice(0, 8) : s;
 
   const dmy = (x) => x.getDate() + '/' + (x.getMonth() + 1) + '/' + x.getFullYear();
-  async function lastMonthPaid() {
+  function lastMonthPaid() {
     const n = new Date(), y = n.getFullYear(), m = n.getMonth();
-    const range = async (a, b) => {
-      const d = await api('daily', { from: dmy(new Date(y, m - 1, a)), to: dmy(new Date(y, m - 1, b)) });
-      if (d.error === 'too_many_rows' && a < b) {
-        const mid = Math.floor((a + b) / 2), x = await range(a, mid), z = x.error ? x : await range(mid + 1, b);
-        return z.error ? z : { rows: x.rows.concat(z.rows) };
-      }
-      return d;
-    };
-    return range(1, new Date(y, m, 0).getDate());
+    return api('dailySummary', { from: dmy(new Date(y, m - 1, 1)), to: dmy(new Date(y, m, 0)) });
   }
   function drawDays(d) {
-    const by = {};
-    d.rows.forEach((r) => {
-      const o = by[r.date] || (by[r.date] = { date: r.date, baht: 0, kyat: 0, n: 0 });
-      o[String(r.code).indexOf('15') === 0 ? 'kyat' : 'baht'] += num(r.cost) || 0; o.n++;
-    });
-    $('dbDays').innerHTML = bars(Object.values(by).sort((a, b) => b.baht - a.baht).slice(0, 7).map((o) => ({
+    $('dbDays').innerHTML = bars(d.days.slice().sort((a, b) => b.baht - a.baht).slice(0, 7).map((o) => ({
       label: o.date, v: o.baht, text: '฿' + f(o.baht, 0),
       tip: o.date + '\nပေးဆောင်မှု  ' + f(o.n) + '\nဘတ်  ' + f(o.baht) + (o.kyat ? '\nကျပ်  ' + f(o.kyat) : '')
     })));
@@ -149,7 +136,8 @@
   function drawDebt(d) {
     const list = d.rows.map((r) => ({ label: r.label || r.seq, v: r.da - r.ca, n: r.dn - r.cn })).filter((r) => r.v > 0);
     $('dbDebtT').textContent = 'အကြွေးကျန်ငွေ စုစုပေါင်း ' + f(list.reduce((a, r) => a + r.v, 0), 0);
-    $('dbDebt').innerHTML = columns(list.map((r) => ({ label: r.label, v: r.v, tip: r.label + '\nကျန်ငွေ  ' + f(r.v) + '\nကျန်ဦးရေ  ' + f(r.n) })), 'var(--orange-2)');
+    $('dbDebt').innerHTML = columns(list.map((r) => ({ label: r.label, v: r.v, tip: r.label + '\nကျန်ငွေ  ' + f(r.v) + '\nကျန်ဦးရေ  ' + f(r.n) })), 'var(--orange-2)')
+      + note('ကျန်ရှိသည့် အတန်း ' + list.length + ' ခု');
   }
   function drawZero(d) {
     $('dbZeroT').textContent = 'Zero unit ဖြစ်ဖူးသော မီတာ ' + f(d.total || 0) + ' လုံး';
@@ -194,7 +182,7 @@
         const i = d && d.tiers ? d.tiers.findIndex((t) => t.n > 0) : -1;
         return i >= 0 && hasPerm('tierMembers') && api('tierMembers', { month: d.month, tier: i, offset: 0, q: '' });
       }),
-      () => run(['dbDays'], 'daily', lastMonthPaid, drawDays),
+      () => run(['dbDays'], 'dailySummary', lastMonthPaid, drawDays),
       () => hasPerm('simData') && api('simData'),
       () => hasPerm('monthly') && api('monthly').then((d) => d.months && d.months.length && Promise.all([
         api('monthly', { month: d.months[d.months.length - 1] }), api('monthly', { month: '__all__' })]))
