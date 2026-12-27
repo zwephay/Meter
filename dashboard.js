@@ -147,8 +147,7 @@
   function drawDebt(d) {
     const list = d.rows.map((r) => ({ label: r.label || r.seq, v: r.da - r.ca, n: r.dn - r.cn })).filter((r) => r.v > 0);
     $('dbDebtT').textContent = 'အကြွေးကျန်ငွေ စုစုပေါင်း ' + f(list.reduce((a, r) => a + r.v, 0), 0);
-    $('dbDebt').innerHTML = columns(list.map((r) => ({ label: r.label, v: r.v, tip: r.label + '\nကျန်ငွေ  ' + f(r.v) + '\nကျန်ဦးရေ  ' + f(r.n) })), 'var(--orange-2)')
-      + note('ကျန်ရှိသည့် အတန်း ' + list.length + ' ခု');
+    $('dbDebt').innerHTML = columns(list.map((r) => ({ label: r.label, v: r.v, tip: r.label + '\nကျန်ငွေ  ' + f(r.v) + '\nကျန်ဦးရေ  ' + f(r.n) })), 'var(--orange-2)');
   }
   function drawZero(d) {
     $('dbZeroT').textContent = 'Zero unit ဖြစ်ဖူးသော မီတာ ' + f(d.total || 0) + ' လုံး';
