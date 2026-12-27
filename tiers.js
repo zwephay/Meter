@@ -8,7 +8,6 @@
   const baht = (n) => '฿' + f(n, 0);
   const dash = '<span class="empty-cell">—</span>';
 
-  /* ================= CSS ================= */
   const css = document.createElement('style');
   css.textContent = `
     #pageTiers .ti-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -48,7 +47,6 @@
   `;
   document.head.appendChild(css);
 
-  /* ================= Tab + page ================= */
   const btn = document.createElement('button');
   btn.className = 'tab-btn'; btn.type = 'button'; btn.id = 'tabTiers'; btn.dataset.perm = 'tiers';
   btn.textContent = 'အလွှာစာရင်း';
@@ -80,7 +78,6 @@
     if (b && b !== btn) { page.style.display = 'none'; btn.classList.remove('active'); }
   });
 
-  /* ================= Data ================= */
   function fillMonths() {
     monthEl.innerHTML = state.months.map((m) => `<option value="${esc(m)}"${m === state.month ? ' selected' : ''}>${esc(m)}</option>`).join('');
   }
@@ -119,7 +116,6 @@
   monthEl.addEventListener('change', () => { state.sel = null; loadSummary(monthEl.value); });
   page.querySelector('#tiRefresh').addEventListener('click', () => loadSummary(state.month));
 
-  /* ================= Render ================= */
   function render() {
     const d = state.sum, T = d.tiers, total = d.total;
     const sumUnit = T.reduce((a, t) => a + t.unit, 0), sumBaht = T.reduce((a, t) => a + t.baht, 0), sumKyat = T.reduce((a, t) => a + t.kyat, 0);
@@ -197,7 +193,6 @@
       ? `<button type="button" class="ti-act" id="tiMoreBtn">နောက်ထပ် ပြမည် (${f(state.rows.length, 0)} / ${f(state.total, 0)})</button>` : '';
   }
 
-  /* ================= Events ================= */
   function syncRows() {
     page.querySelectorAll('#tiTierTable tbody tr').forEach((tr) => tr.classList.toggle('sel', Number(tr.dataset.i) === state.sel));
   }
