@@ -1,4 +1,3 @@
-
 (function () {
   'use strict';
   var tabSingle = document.getElementById('tabSingle');
