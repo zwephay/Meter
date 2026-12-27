@@ -190,7 +190,7 @@ function showPage(which){
 
   const $ = (id) => document.getElementById(id);
 
-  const CACHEABLE = ['simData', 'monthly', 'debtSummary', 'losses', 'zero', 'zeroMembers', 'tiers', 'tierMembers', 'daily'];
+  const CACHEABLE = ['simData', 'monthly', 'debtSummary', 'losses', 'zero', 'zeroMembers', 'tiers', 'tierMembers', 'daily', 'dailySummary'];
   const cache = new Map();
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
