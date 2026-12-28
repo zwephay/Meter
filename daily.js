@@ -7,6 +7,7 @@
   #pageDaily select,#pageDaily input,#pageDaily .dy-b{font:inherit;border:1.5px solid var(--border);border-radius:10px;background:var(--card-bg);color:var(--text);padding:9px 12px}
   #pageDaily .dy-b{cursor:pointer;font-weight:600;font-size:13px}
   #pageDaily [hidden]{display:none}
+  #pageDaily .dy-months{display:flex;flex-wrap:wrap;gap:8px;max-height:104px;overflow:auto;width:100%}
   #pageDaily .dy-b.on{background:var(--gold);border-color:var(--gold);color:#fff}
   #pageDaily .dy-b:hover{border-color:var(--gold);color:var(--gold)}
   #pageDaily .panel{margin-bottom:18px;transform:none}
@@ -23,12 +24,12 @@
   nav.appendChild(btn);
 
   const now = new Date();
-  const months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
+  let months = [new Date(now.getFullYear(), now.getMonth(), 1)];
   const page = document.createElement('div');
   page.id = 'pageDaily'; page.style.display = 'none';
   page.innerHTML = `
     <div class="dy-bar">
-      ${months.map((d, i) => `<button type="button" class="dy-b dy-m${i ? '' : ' on'}" data-i="${i}">${d.getMonth() + 1}/${d.getFullYear()}</button>`).join('')}
+      <div class="dy-months" id="dyMonths"></div>
       <button type="button" class="dy-b" id="dyRefresh">↻ Refresh</button>
       <button type="button" class="dy-b" id="dyFind">🔎 ရှာရန်</button>
     </div>
@@ -76,6 +77,10 @@
     if (hasPerm('dailySummary')) {
       const d = await api('dailySummary', { from: dmy(first), to: dmy(last) });
       if (d.error) throw new Error(errText(d.error));
+      if (d.months && d.months.length !== months.length) {
+        months = d.months.map((m) => { const [mm, y] = m.split('/').map(Number); return new Date(y, mm - 1, 1); });
+        drawMonths();
+      }
       return d.days;
     }
     const by = {};
@@ -150,19 +155,25 @@
   };
   $('dyDays').addEventListener('click', pick);
   $('dyDays').addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(e); });
-  page.querySelectorAll('.dy-m').forEach((b) => b.addEventListener('click', () => {
+  function drawMonths() {
+    $('dyMonths').innerHTML = months.map((m, i) => `<button type="button" class="dy-b dy-m${i === picked ? ' on' : ''}" data-i="${i}">${m.getMonth() + 1}/${m.getFullYear()}</button>`).join('');
+  }
+  $('dyMonths').addEventListener('click', (e) => {
+    const b = e.target.closest('.dy-m');
+    if (!b) return;
     picked = Number(b.dataset.i);
-    page.querySelectorAll('.dy-m').forEach((x) => x.classList.toggle('on', x === b));
+    drawMonths();
     $('dyResult').hidden = true;
     loadMonth();
-  }));
+  });
+  drawMonths();
   $('dyFind').addEventListener('click', () => { $('dySearch').hidden = !$('dySearch').hidden; });
   const app = document.getElementById('app');
   let warmed = false;
   new MutationObserver(() => setTimeout(async () => {
     if (warmed || !app.classList.contains('show') || !hasPerm('dailySummary')) return;
     warmed = true;
-    for (const m of months) { try { await summary(m, lastOf(m)); } catch (e) { warmed = false; break; } }
+    for (let i = 0; i < Math.min(months.length, 12); i++) { try { await summary(months[i], lastOf(months[i])); } catch (e) { warmed = false; break; } }
   })).observe(app, { attributes: true, attributeFilter: ['class'] });
   $('dyRefresh').addEventListener('click', loadMonth);
   $('dyGoOne').addEventListener('click', () => { const v = $('dyOne').value; if (v) showDetail(fromIso(v), fromIso(v)); });
