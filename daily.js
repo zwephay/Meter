@@ -6,6 +6,8 @@
   #pageDaily .dy-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
   #pageDaily select,#pageDaily input,#pageDaily .dy-b{font:inherit;border:1.5px solid var(--border);border-radius:10px;background:var(--card-bg);color:var(--text);padding:9px 12px}
   #pageDaily .dy-b{cursor:pointer;font-weight:600;font-size:13px}
+  #pageDaily [hidden]{display:none}
+  #pageDaily .dy-b.on{background:var(--gold);border-color:var(--gold);color:#fff}
   #pageDaily .dy-b:hover{border-color:var(--gold);color:var(--gold)}
   #pageDaily .panel{margin-bottom:18px;transform:none}
   #pageDaily .dy-pick{cursor:pointer}
@@ -21,21 +23,22 @@
   nav.appendChild(btn);
 
   const now = new Date();
-  const months = Array.from({ length: 24 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
+  const months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
   const page = document.createElement('div');
   page.id = 'pageDaily'; page.style.display = 'none';
   page.innerHTML = `
     <div class="dy-bar">
-      <select id="dyMonth">${months.map((d, i) => `<option value="${i}">${d.getMonth() + 1}/${d.getFullYear()}</option>`).join('')}</select>
+      ${months.map((d, i) => `<button type="button" class="dy-b dy-m${i ? '' : ' on'}" data-i="${i}">${d.getMonth() + 1}/${d.getFullYear()}</button>`).join('')}
       <button type="button" class="dy-b" id="dyRefresh">↻ Refresh</button>
+      <button type="button" class="dy-b" id="dyFind">🔎 ရှာရန်</button>
     </div>
     <div class="panel orange"><div class="panel-head">တစ်ရက်ချင်း အနှစ်ချုပ်</div>
       <div class="multi-scroll"><table class="mt" id="dyDays"></table></div></div>
-    <div class="panel blue"><div class="panel-head">ရှာရန်</div><div class="panel-body">
+    <div class="panel blue" id="dySearch" hidden><div class="panel-head">ရှာရန်</div><div class="panel-body">
       <div class="dy-bar">တစ်ရက် <input type="date" id="dyOne"><button type="button" class="dy-b" id="dyGoOne">ရှာမည်</button></div>
       <div class="dy-bar">ရက်ကြား <input type="date" id="dyFrom"> မှ <input type="date" id="dyTo"> အထိ <button type="button" class="dy-b" id="dyGoRange">ရှာမည်</button></div>
     </div></div>
-    <div class="panel green" id="dyResult"><div class="panel-head" id="dyHead">ကောက်ခံရရှိသည့် မီတာများ</div>
+    <div class="panel green" id="dyResult" hidden><div class="panel-head" id="dyHead">ကောက်ခံရရှိသည့် မီတာများ</div>
       <div class="panel-body"><div class="dy-bar"><span id="dyInfo">ရက်တစ်ရက်ကို နှိပ်ပါ</span><button type="button" class="dy-b" id="dyDown" hidden>Download လုပ်ရန်</button></div></div>
       <div class="multi-scroll"><table class="mt" id="dyRows"></table></div></div>`;
   main.appendChild(page);
@@ -62,32 +65,39 @@
     return y.error ? y : { rows: x.rows.concat(y.rows) };
   }
   async function getRows(a, b) {
-    const sameMonth = a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
-    const d = sameMonth
-      ? await fetchRange(new Date(a.getFullYear(), a.getMonth(), 1), new Date(a.getFullYear(), a.getMonth() + 1, 0))
-      : await fetchRange(a, b);
+    const d = await fetchRange(a, b);
     if (d.error) throw new Error(errText(d.error));
     return d.rows.filter((r) => { const t = stamp(r.date); return t >= a.getTime() && t <= b.getTime(); });
   }
 
-  let shown = [], label = '', monthReq = 0, detailReq = 0;
+  let shown = [], label = '', monthReq = 0, detailReq = 0, picked = 0;
+
+  async function summary(first, last) {
+    if (hasPerm('dailySummary')) {
+      const d = await api('dailySummary', { from: dmy(first), to: dmy(last) });
+      if (d.error) throw new Error(errText(d.error));
+      return d.days;
+    }
+    const by = {};
+    (await getRows(first, last)).forEach((r) => (by[r.date] = by[r.date] || []).push(r));
+    return Object.keys(by).map((date) => { const s = sum(by[date]); return { date, n: s.codes.size, unit: s.unit, baht: s.baht, kyat: s.kyat }; });
+  }
+  const lastOf = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
 
   async function loadMonth() {
-    const my = ++monthReq, first = months[Number($('dyMonth').value)];
-    const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+    const my = ++monthReq, first = months[picked], last = lastOf(first);
     $('dyDays').innerHTML = '<tbody><tr><td>ရှာဖွေနေသည်...</td></tr></tbody>';
     try {
-      const rows = await getRows(first, last);
+      const days = await summary(first, last);
       if (my !== monthReq) return;
-      const by = {};
-      rows.forEach((r) => (by[r.date] = by[r.date] || []).push(r));
+      const by = {}, t = { n: 0, unit: 0, baht: 0, kyat: 0 };
+      days.forEach((x) => { by[x.date] = x; Object.keys(t).forEach((k) => { t[k] += x[k] || 0; }); });
+      const cells = (x) => ['n', 'unit', 'baht', 'kyat'].map((k) => `<td>${f(x[k] || 0)}</td>`).join('');
       const body = Array.from({ length: last.getDate() }, (_, i) => {
-        const day = new Date(first.getFullYear(), first.getMonth(), i + 1), s = sum(by[dmy(day)] || []);
-        return `<tr class="dy-pick" tabindex="0" data-t="${day.getTime()}"><td class="label-cell">${dmy(day)}</td><td>${f(s.codes.size)}</td><td>${f(s.unit)}</td><td>${f(s.baht)}</td><td>${f(s.kyat)}</td></tr>`;
+        const day = new Date(first.getFullYear(), first.getMonth(), i + 1);
+        return `<tr class="dy-pick" tabindex="0" data-t="${day.getTime()}"><td class="label-cell">${dmy(day)}</td>${cells(by[dmy(day)] || {})}</tr>`;
       }).join('');
-      const t = sum(rows);
-      $('dyDays').innerHTML = `<thead><tr><th>ရက်စွဲ</th><th>အလုံးရေ</th><th>ယူနစ်</th><th>ငွေ (ဘတ်)</th><th>ငွေ (ကျပ်)</th></tr></thead><tbody>${body}</tbody>
-        <tfoot><tr><td class="label-cell">စုစုပေါင်း</td><td>${f(t.codes.size)}</td><td>${f(t.unit)}</td><td>${f(t.baht)}</td><td>${f(t.kyat)}</td></tr></tfoot>`;
+      $('dyDays').innerHTML = `<thead><tr><th>ရက်စွဲ</th><th>အလုံးရေ</th><th>ယူနစ်</th><th>ငွေ (ဘတ်)</th><th>ငွေ (ကျပ်)</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td class="label-cell">စုစုပေါင်း</td>${cells(t)}</tr></tfoot>`;
     } catch (e) {
       if (my === monthReq) $('dyDays').innerHTML = `<tbody><tr><td>${esc(e.message)}</td></tr></tbody>`;
     }
@@ -97,6 +107,7 @@
     const my = ++detailReq;
     if (a > b) [a, b] = [b, a];
     label = a.getTime() === b.getTime() ? dmy(a) : dmy(a) + ' မှ ' + dmy(b);
+    $('dyResult').hidden = false;
     $('dyHead').textContent = label;
     $('dyInfo').textContent = 'ရှာဖွေနေသည်...';
     $('dyRows').innerHTML = ''; $('dyDown').hidden = true;
@@ -139,7 +150,20 @@
   };
   $('dyDays').addEventListener('click', pick);
   $('dyDays').addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(e); });
-  $('dyMonth').addEventListener('change', loadMonth);
+  page.querySelectorAll('.dy-m').forEach((b) => b.addEventListener('click', () => {
+    picked = Number(b.dataset.i);
+    page.querySelectorAll('.dy-m').forEach((x) => x.classList.toggle('on', x === b));
+    $('dyResult').hidden = true;
+    loadMonth();
+  }));
+  $('dyFind').addEventListener('click', () => { $('dySearch').hidden = !$('dySearch').hidden; });
+  const app = document.getElementById('app');
+  let warmed = false;
+  new MutationObserver(() => setTimeout(async () => {
+    if (warmed || !app.classList.contains('show') || !hasPerm('dailySummary')) return;
+    warmed = true;
+    for (const m of months) { try { await summary(m, lastOf(m)); } catch (e) { warmed = false; break; } }
+  })).observe(app, { attributes: true, attributeFilter: ['class'] });
   $('dyRefresh').addEventListener('click', loadMonth);
   $('dyGoOne').addEventListener('click', () => { const v = $('dyOne').value; if (v) showDetail(fromIso(v), fromIso(v)); });
   $('dyGoRange').addEventListener('click', () => { const a = $('dyFrom').value, b = $('dyTo').value; if (a && b) showDetail(fromIso(a), fromIso(b)); });
