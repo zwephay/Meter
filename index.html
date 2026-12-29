@@ -436,14 +436,27 @@
   .pw-eye .slash{ stroke-dasharray:26; stroke-dashoffset:26; transition:stroke-dashoffset .3s; }
   .pw-eye[aria-pressed="true"] .slash{ stroke-dashoffset:0; }
   @media (prefers-reduced-motion:reduce){ .login-mark, .login-mark::before, #loginScreen.hide .login-card, #loginScreen.hide .login-mark{ animation:none !important; } #loginScreen.hide{ transition-delay:0s; } }
+
+  /* ===== Login background ===== */
+  #loginScreen{ background:var(--page-bg); overflow:hidden; }
+  .volt{ position:absolute; left:-12px; width:calc(100% + 24px); height:30vh; fill:none; stroke-linejoin:miter; opacity:.62; pointer-events:none; animation:float 9s ease-in-out infinite alternate; }
+  .volt.top{ top:0; }
+  .volt.bottom{ bottom:0; animation-delay:-4.5s; }
+  .volt .pulse{ stroke-dasharray:7 93; stroke-linecap:round; opacity:.8; animation:current 5s linear infinite; }
+  .volt .p2{ animation-delay:-1.7s; }
+  .volt .p3{ animation-delay:-3.4s; }
+  @keyframes float{ from{ transform:translate(-6px,-5px); } to{ transform:translate(6px,7px); } }
+  @keyframes current{ from{ stroke-dashoffset:100; } to{ stroke-dashoffset:0; } }
+  #loginScreen .login-card{ background:color-mix(in srgb, var(--card-bg) 74%, transparent); -webkit-backdrop-filter:blur(9px) saturate(1.3); backdrop-filter:blur(9px) saturate(1.3); }
+  .login-card h1{ line-height:1.45; }
+  @media (prefers-reduced-motion:reduce){ .volt, .volt .pulse{ animation:none; } .volt .pulse{ display:none; } }
 </style>
 </head>
 <body>
 
 <div id="loginScreen">
-  <span class="orb orb1"></span>
-  <span class="orb orb2"></span>
-  <span class="orb orb3"></span>
+  <svg class="volt top" viewBox="0 -24 390 278" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-14 167L167 70L147 117L407 -20" stroke="#0e7c3d" stroke-width="15"/><path class="pulse p0" d="M-14 167L167 70L147 117L407 -20" pathLength="100" stroke="#fff" stroke-width="7.5"/><path d="M-14 187L167 91L147 137L407 1" stroke="#0e7c3d" stroke-width="4"/><path d="M-14 208L167 111L147 158L407 21" stroke="#d6b41e" stroke-width="6"/><path class="pulse p2" d="M-14 208L167 111L147 158L407 21" pathLength="100" stroke="#fff" stroke-width="3.0"/><path d="M-14 229L167 132L147 179L407 42" stroke="#c82823" stroke-width="2.4"/><path class="pulse p3" d="M-14 229L167 132L147 179L407 42" pathLength="100" stroke="#fff" stroke-width="2.0"/><path d="M-14 249L167 153L147 199L407 63" stroke="#0e7c3d" stroke-width="1"/></svg>
+  <svg class="volt bottom" viewBox="0 -24 390 278" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-14 167L167 70L147 117L407 -20" stroke="#0e7c3d" stroke-width="15"/><path class="pulse p0" d="M-14 167L167 70L147 117L407 -20" pathLength="100" stroke="#fff" stroke-width="7.5"/><path d="M-14 187L167 91L147 137L407 1" stroke="#0e7c3d" stroke-width="4"/><path d="M-14 208L167 111L147 158L407 21" stroke="#d6b41e" stroke-width="6"/><path class="pulse p2" d="M-14 208L167 111L147 158L407 21" pathLength="100" stroke="#fff" stroke-width="3.0"/><path d="M-14 229L167 132L147 179L407 42" stroke="#c82823" stroke-width="2.4"/><path class="pulse p3" d="M-14 229L167 132L147 179L407 42" pathLength="100" stroke="#fff" stroke-width="2.0"/><path d="M-14 249L167 153L147 199L407 63" stroke="#0e7c3d" stroke-width="1"/></svg>
   <div class="login-card" id="loginCard">
     <div class="login-mark" role="img" aria-label="Committee logo"></div>
     <h1>Tachileik Township Electricity Committee</h1>
