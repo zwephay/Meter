@@ -23,7 +23,7 @@
   .dx-card{background:var(--card-bg);border:1px solid var(--border-soft);border-radius:18px;padding:18px;box-shadow:var(--shadow-card);min-width:0;animation:dxIn .6s cubic-bezier(.2,.8,.2,1) both;transition:transform .25s,box-shadow .25s}
   .dx-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-card-hover)}
   .dx-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-column:1/-1}
-  .dx-kpi{cursor:pointer;border-top:4px solid var(--c);text-align:left;font:inherit;color:var(--text)}
+  .dx-kpi{cursor:pointer;text-align:left;font:inherit;color:var(--text)}
   .dx-kpi b{display:block;font-size:clamp(19px,2.6cqw,30px);margin:6px 0;overflow-wrap:anywhere}
   .dx-mut{font-size:12px;color:var(--text-muted)}
   #pageDash svg{display:block;width:100%;overflow:visible}
@@ -40,6 +40,7 @@
   .dx-body{overflow:auto} .dx-body table{font-size:13px} .dx-body th{background:var(--card-bg-2)} .dx-body tr[data-i]{cursor:pointer}
   @container (min-width:700px){.dx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dx-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.dx-wide{grid-column:1/-1}}
   @container (min-width:1100px){.dx-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.dx-card{grid-column:span 2}.dx-kpi{grid-column:auto}.dx-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.dx-half{grid-column:span 3}.dx-wide{grid-column:span 4}}
+  .dx-grid>.dx-full{grid-column:1/-1}
   @keyframes dxIn{from{opacity:0;transform:translateY(22px)}} @keyframes dxUp{from{transform:scaleY(0)}} @keyframes dxSide{from{transform:scaleX(0)}}
   @keyframes dxDraw{from{stroke-dashoffset:1}} @keyframes dxArc{from{stroke-dasharray:0 100}} @keyframes dxFade{from{opacity:0}} @keyframes dxPop{from{opacity:0;transform:scale(.9) translateY(20px)}}
   @media (prefers-reduced-motion:reduce){#pageDash *,.dx-modal *{animation:none!important;transition:none!important}}`;
@@ -53,7 +54,6 @@
   const seg = (id, list, on) => `<div class="dx-seg" id="${id}">${list.map(([v, l]) => `<button type="button" class="dx-b${v === on ? ' on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>`;
   page.innerHTML = `<div class="dx-top"><div><h2>Dashboard</h2><div class="dx-mut" id="dxState"></div></div>
     ${seg('dxRange', [['3', '၃ လ'], ['6', '၆ လ'], ['12', '၁၂ လ'], ['999', 'အားလုံး']], '12')}
-    ${seg('dxView', [['390px', '📱 Phone'], ['820px', 'Tablet'], ['100%', 'Desktop']], '100%')}
     <div class="dx-seg"><button type="button" class="dx-b" id="dxRefresh">↻ Refresh</button></div></div><div class="dx-grid" id="dxGrid"></div>`;
   main.appendChild(page);
   const modal = document.createElement('div');
@@ -109,8 +109,8 @@
     const max = Math.max(...items.map((x) => x.v), 1);
     return items.map((x, i) => `<button type="button" class="dx-row" ${x.k}><span>${esc(x.l)}</span><span><i style="--c:${color};width:${x.v / max * 100}%;animation-delay:${i * 50}ms"></i></span><b>${f(x.v)}</b></button>`).join('') || '<div class="dx-mut">Data မရှိပါ</div>';
   };
-  function chart(labels, series, line, click) {
-    const W = 600, H = 210, n = labels.length, step = W / Math.max(n, 1);
+  function chart(labels, series, line, click, wide) {
+    const W = wide ? Math.max(page.clientWidth - 36, 360) : 600, H = 210, n = labels.length, step = W / Math.max(n, 1);
     const max = Math.max(...series.flatMap((s) => s.v), 1), bw = step * .7 / series.length;
     let out = [0, .5, 1].map((g) => `<line x1="0" x2="${W}" y1="${H - g * 185}" y2="${H - g * 185}" stroke="var(--border-soft)"/><text x="0" y="${H - g * 185 - 3}" font-size="9" fill="var(--text-faint)">${f(max * g, 0)}</text>`).join('');
     series.forEach((s, j) => s.v.forEach((v, i) => { const h = v / max * 185; out += `<rect ${click(i, j)} x="${i * step + step * .15 + j * bw}" y="${H - h}" width="${bw * .9}" height="${h}" rx="3" fill="${s.c}" style="animation-delay:${i * 35}ms"><title>${esc(labels[i])} ${s.name}: ${f(v)}</title></rect>`; }));
@@ -119,7 +119,7 @@
       const p = line.v.map((v, i) => [(i + .5) * step, H - v / lm * 150]);
       out += `<polyline class="dx-line" pathLength="1" fill="none" stroke="${line.c}" stroke-width="3" points="${p.join(' ')}"/>` + p.map((q, i) => `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="${line.c}"><title>${esc(labels[i])} ${line.name}: ${f(line.v[i], 2)}</title></circle>`).join('');
     }
-    const skip = Math.ceil(n / 12);
+    const skip = Math.ceil(n / Math.max(Math.floor(W / 42), 1));
     out += labels.map((l, i) => i % skip ? '' : `<text x="${(i + .5) * step}" y="${H + 16}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${esc(l)}</text>`).join('');
     const legend = series.concat(line || []).map((s) => `<span class="dx-mut" style="margin-right:12px"><b style="color:${s.c}">●</b> ${s.name}</span>`).join('');
     return n ? `<svg viewBox="0 0 ${W} ${H + 22}">${out}</svg>${legend}` : '<div class="dx-mut">Data မရှိပါ</div>';
@@ -159,35 +159,28 @@
     const all = [1, 2, 3, 4, 5, 6].map((n) => ({ n, v: CM.reduce((a, m) => a + ((m.counters[n] || {}).n || 0), 0) }));
     const openCounter = (n) => show('ကောင်တာ (' + n + ')', ['လ', 'အလုံးရေ', 'ဘတ်', 'ကျပ်'], CM.map((m) => { const c = m.counters[n] || {}; return [m.month, f(c.n || 0), f(c.baht || 0), f(c.kyat || 0)]; }),
       (i) => fetchShow('ကောင်တာ (' + n + ') — ' + CM[i].month, 'counterList', { month: CM[i].month, n }, ['Code', 'အမည်', 'လိုင်း', 'ငွေ', 'ရက်'], (d) => d.rows.map((r) => [r.code, r.name, r.line, r.amount, r.date])));
-    h += card('ကောင်တာအလိုက် ကောက်ခံမှု', donut(all.map((x) => ({ l: 'ကောင်တာ ' + x.n, v: x.v, c: C[x.n - 1], k: key('c' + x.n, () => openCounter(x.n)) }))));
-    h += card('ကောက်ခံမှု အခြေအနေ', donut([['ကောက်ခံရရှိ', t.col, C[0]], ['ကြွေးကျန် ကောက်ခံရ', t.dp, C[1]], ['ကြွေးကျန်', t.open, 'var(--red)']].map(([l, v, c], i) => ({ l, v, c, k: key('s' + i, monthTable) }))));
-    h += card('လအလိုက် တောင်းခံ နှင့် ကောက်ခံ', chart(CM.map((m) => m.month), [{ name: 'တောင်းခံ', c: C[3], v: CM.map((m) => m.billed) }, { name: 'ကောက်ခံ', c: C[2], v: CM.map((m) => m.collected) }], { name: 'ကြွေးကျန်', c: 'var(--red)', v: CM.map((m) => m.debtOpen) }, (i, j) => key('b' + i + j, monthTable)));
+    h += card('ကောင်တာအလိုက် ကောက်ခံမှု', donut(all.map((x) => ({ l: 'ကောင်တာ ' + x.n, v: x.v, c: C[x.n - 1], k: key('c' + x.n, () => openCounter(x.n)) }))), 'dx-half');
+    h += card('ကောက်ခံမှု အခြေအနေ', donut([['ကောက်ခံရရှိ', t.col, C[0]], ['ကြွေးကျန် ကောက်ခံရ', t.dp, C[1]], ['ကြွေးကျန်', t.open, 'var(--red)']].map(([l, v, c], i) => ({ l, v, c, k: key('s' + i, monthTable) }))), 'dx-half');
+    h += card('လအလိုက် တောင်းခံ နှင့် ကောက်ခံ', chart(CM.map((m) => m.month), [{ name: 'တောင်းခံ', c: C[3], v: CM.map((m) => m.billed) }, { name: 'ကောက်ခံ', c: C[2], v: CM.map((m) => m.collected) }], { name: 'ကြွေးကျန်', c: 'var(--red)', v: CM.map((m) => m.debtOpen) }, (i, j) => key('b' + i + j, monthTable), true), 'dx-full');
 
     const days = {};
     ((D.days && D.days.days) || []).forEach((d) => { days[d.date] = d; });
     const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() - 1, 1), count = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-    const peak = Math.max(...Object.values(days).map((d) => d.n), 1);
-    let cal = ['နွေ', 'လာ', 'ဂါ', 'ဟူး', 'တေး', 'ကြာ', 'နေ'].map((d) => `<div class="dx-mut" style="text-align:center">${d}</div>`).join('') + '<span></span>'.repeat(first.getDay());
-    for (let i = 1; i <= count; i++) {
-      const date = dmy(new Date(first.getFullYear(), first.getMonth(), i)), d = days[date] || { n: 0 };
-      cal += `<button type="button" class="dx-day" title="${date}: ${f(d.n)} လုံး" style="background:rgba(92,151,64,${.05 + d.n / peak * .75})" ${key('d' + i, () => fetchShow(date + ' ကောက်ခံမှု', 'daily', { from: date, to: date }, ['Code', 'အမည်', 'လိုင်း', 'ယူနစ်', 'ငွေ'], (x) => x.rows.map((r) => [r.code, r.name, r.line, r.unit, r.cost])))}>${i}</button>`;
-    }
-    h += card(`နေ့အလိုက် ကောက်ခံမှု ${first.getMonth() + 1}/${first.getFullYear()}`, `<div class="dx-cal">${cal}</div>`, 'dx-half');
+    const list = Array.from({ length: count }, (_, i) => dmy(new Date(first.getFullYear(), first.getMonth(), i + 1)));
+    const openDay = (i) => fetchShow(list[i] + ' ကောက်ခံမှု', 'daily', { from: list[i], to: list[i] }, ['Code', 'အမည်', 'လိုင်း', 'ယူနစ်', 'ငွေ'], (x) => x.rows.map((r) => [r.code, r.name, r.line, r.unit, r.cost]));
+    h += card(`နေ့အလိုက် ကောက်ခံရရှိသည့် အလုံးရေ ${first.getMonth() + 1}/${first.getFullYear()}`,
+      chart(list.map((d, i) => String(i + 1)), [{ name: 'အလုံးရေ', c: C[2], v: list.map((d) => (days[d] || {}).n || 0) }], null, (i) => key('d' + i, () => openDay(i)), true), 'dx-full');
 
     const dt = D.debt || { lines: [], top: [] };
     const openCode = (x) => fetchShow(x.code + ' ' + x.name, 'debtCode', { q: x.code }, ['လ', 'ငွေ', 'အခြေအနေ'], (d) => d.rows.flatMap((r) => r.open.map((o) => [o.month, o.amount, 'ကျန်']).concat(r.paid.map((o) => [o.month, o.amount, 'ဆောင်ပြီး ' + o.date]))));
-    h += card('ကြွေးကျန် အများဆုံး ၁၀ ဦး (ဘတ်)', bars((dt.top || []).map((x, i) => ({ l: x.code, v: x.amount, k: key('t' + i, () => openCode(x)) })), C[1]), 'dx-half');
+    h += card('ကြွေးကျန် အများဆုံး ၁၀ ဦး (ဘတ်)', bars((dt.top || []).map((x, i) => ({ l: x.code + ' · ' + (x.name || '—'), v: x.amount, k: key('t' + i, () => openCode(x)) })), C[1]), 'dx-full');
     h += card('လိုင်းအလိုက် ကြွေးကျန် (ဘတ်)', bars((dt.lines || []).slice(0, 10).map((x, i) => ({ l: x.name, v: x.baht, k: key('n' + i, () => show('လိုင်းအလိုက် ကြွေးကျန်', ['လိုင်း', 'အလုံးရေ', 'ဘတ်', 'ကျပ်'], dt.lines.map((y) => [y.name, y.n, f(y.baht), f(y.kyat)]))) })), 'var(--red)'));
 
     const zb = (D.zero && D.zero.buckets) || {};
-    h += card('Zero unit ကြိမ်ရေ', bars(Object.keys(zb).map(Number).sort((a, b) => b - a).map((n) => ({ l: n + ' ကြိမ်', v: zb[n], k: key('z' + n, () => fetchShow('Zero ' + n + ' ကြိမ်', 'zeroMembers', { n, mode: 'exact', offset: 0, q: '' }, ['Code', 'အမည်', 'လိပ်စာ', 'လိုင်း'], (d) => d.rows.map((r) => [r.code, r.name, r.addr, r.line]))) })).slice(0, 8), C[0]));
+    h += card('Zero unit ကြိမ်ရေ', bars(Object.keys(zb).map(Number).sort((a, b) => b - a).map((n) => ({ l: n + ' ကြိမ်', v: zb[n], k: key('z' + n, () => fetchShow('Zero ' + n + ' ကြိမ်', 'zeroMembers', { n, mode: 'exact', offset: 0, q: '' }, ['Code', 'အမည်', 'လိပ်စာ', 'လိုင်း'], (d) => d.rows.map((r) => [r.code, r.name, r.addr, r.line]))) })).slice(0, 10), C[0]));
     const tiers = (D.tiers && D.tiers.tiers) || [];
     h += card('ယူနစ်အလွှာ ' + ((D.tiers && D.tiers.month) || ''), bars(tiers.map((x, i) => ({ l: x.label, v: x.n, k: key('u' + i, () => fetchShow(x.label + ' ယူနစ်', 'tierMembers', { month: D.tiers.month, tier: i, offset: 0, q: '' }, ['Code', 'အမည်', 'လိုင်း', 'ယူနစ်'], (d) => d.rows.map((r) => [r.code, r.name, r.line, r.unit]))) })).filter((x) => x.v), C[5]));
 
-    const last = L[L.length - 1], avg = L.length ? sum(L, 'pct') / L.length : 0, best = all.slice().sort((a, b) => b.v - a.v)[0];
-    const notes = [last && last.pct != null && `Losses ${f(last.pct, 2)}% က ပျမ်းမျှ ${f(avg, 2)}% ထက် ${last.pct > avg ? 'များနေပါသည် ⚠️' : 'နည်းပါသည် ✅'}`,
-      t.billed && `တောင်းခံမှု၏ ${(t.open / t.billed * 100).toFixed(1)}% ကြွေးကျန်နေပါသည်`, best.v && `ကောင်တာ ${best.n} က အများဆုံး ကောက်ခံထားပါသည်`].filter(Boolean);
-    h += card('💡 သတိပြုရန်', notes.map((n) => `<p>${n}</p>`).join('') || '<div class="dx-mut">Data မရှိသေးပါ</div>');
 
     const grid = page.querySelector('#dxGrid');
     grid.innerHTML = h;
@@ -231,7 +224,7 @@
     const s = e.target.closest('.dx-seg [data-v]');
     if (s) {
       s.parentNode.querySelectorAll('.dx-b').forEach((b) => b.classList.toggle('on', b === s));
-      if (s.parentNode.id === 'dxView') page.style.maxWidth = s.dataset.v; else { range = Number(s.dataset.v); render(); }
+      range = Number(s.dataset.v); render();
       return;
     }
     if (e.target.closest('#dxRefresh')) return load();
