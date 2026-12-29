@@ -53,7 +53,7 @@
   page.id = 'pageDash'; page.style.display = 'none';
   const seg = (id, list, on) => `<div class="dx-seg" id="${id}">${list.map(([v, l]) => `<button type="button" class="dx-b${v === on ? ' on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>`;
   page.innerHTML = `<div class="dx-top"><div><h2>Dashboard</h2><div class="dx-mut" id="dxState"></div></div>
-    ${seg('dxRange', [['3', '၃ လ'], ['6', '၆ လ'], ['12', '၁၂ လ'], ['999', 'အားလုံး']], '12')}
+    ${seg('dxRange', [['3', '၃ လ'], ['6', '၆ လ'], ['12', '၁၂ လ'], ['999', 'အားလုံး']], '999')}
     <div class="dx-seg"><button type="button" class="dx-b" id="dxRefresh">↻ Refresh</button></div></div><div class="dx-grid" id="dxGrid"></div>`;
   main.appendChild(page);
   const modal = document.createElement('div');
@@ -67,7 +67,7 @@
   const dmy = (x) => x.getDate() + '/' + (x.getMonth() + 1) + '/' + x.getFullYear();
   const sum = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0);
 
-  let D = {}, range = 12, actions = {}, stack = [], run = 0, timer = 0;
+  let D = {}, range = 999, actions = {}, stack = [], run = 0, timer = 0;
 
   function paint() {
     const top = stack[stack.length - 1];
@@ -139,15 +139,18 @@
     }).slice(-range);
     const CM = ((D.counter && D.counter.months) || []).slice(-range);
     const lossTable = () => show('Losses အသေးစိတ်', ['လ', 'ဝယ်ယူနစ်', 'ရောင်းယူနစ်', 'ပျောက်ဆုံး', 'ပျောက်ဆုံး %', 'ကောက်ခံငွေ'], L.map((x) => [x.m, f(x.bought), f(x.sold), f(x.lost), f(x.pct, 2), f(x.coll)]));
-    const kpi = (label, k, c, unit, low) => {
-      const have = L.filter((x) => x[k] != null), a = have[have.length - 1], b = have[have.length - 2];
-      const ch = a && b && b[k] ? (a[k] - b[k]) / Math.abs(b[k]) * 100 : null;
+    const kpi = (label, k, c, unit) => {
+      const have = L.filter((x) => x[k] != null);
       const max = Math.max(...have.map((x) => x[k]), 1);
-      return `<button type="button" class="dx-card dx-kpi" style="--c:${c}" ${key('kpi' + k, lossTable)}><span class="dx-mut">${label} ${a ? a.m : ''}</span><b data-to="${a ? a[k] : ''}" data-u="${unit}">—</b>
-        <span class="dx-mut" style="color:${ch == null ? '' : (ch <= 0) === !!low ? 'var(--green-text)' : 'var(--red)'}">${ch == null ? '' : (ch >= 0 ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(1) + '%'}</span>
+      // Losses % = total lost units / total bought units (not an average of monthly %)
+      const base = k === 'pct' ? have : null;
+      const total = !have.length ? '' : base ? sum(base, 'lost') / sum(base, 'bought') * 100 : sum(have, k);
+      const span = have.length ? have[0].m + ' – ' + have[have.length - 1].m + ' (' + have.length + ' လ)' : '';
+      return `<button type="button" class="dx-card dx-kpi" style="--c:${c}" ${key('kpi' + k, lossTable)}><span class="dx-mut">${label} စုစုပေါင်း</span><b data-to="${total}" data-u="${unit}">—</b>
+        <span class="dx-mut">${span}</span>
         <svg viewBox="0 0 100 24" preserveAspectRatio="none" height="24"><polyline class="dx-line" pathLength="1" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" points="${have.map((x, i) => `${i * 100 / Math.max(have.length - 1, 1)},${24 - x[k] / max * 22}`).join(' ')}"/></svg></button>`;
     };
-    let h = `<div class="dx-kpis">${kpi('ကောက်ခံငွေ', 'coll', C[2], '')}${kpi('ပေးချေငွေ', 'paid', C[0], '', true)}${kpi('ဝယ်ယူနစ်', 'bought', C[3], '')}${kpi('ရောင်းယူနစ်', 'sold', C[5], '')}${kpi('ပျောက်ဆုံးယူနစ်', 'lost', C[1], '', true)}${kpi('Losses', 'pct', 'var(--red)', '%', true)}</div>`;
+    let h = `<div class="dx-kpis">${kpi('ကောက်ခံငွေ', 'coll', C[2], '')}${kpi('ပေးချေငွေ', 'paid', C[0], '')}${kpi('ဝယ်ယူနစ်', 'bought', C[3], '')}${kpi('ရောင်းယူနစ်', 'sold', C[5], '')}${kpi('ပျောက်ဆုံးယူနစ်', 'lost', C[1], '')}${kpi('Losses', 'pct', 'var(--red)', '%')}</div>`;
 
     h += card('ဝယ်ယူ / ရောင်းယူနစ် နှင့် Losses %', chart(L.map((x) => x.m), [{ name: 'ဝယ်', c: C[3], v: L.map((x) => x.bought || 0) }, { name: 'ရောင်း', c: C[2], v: L.map((x) => x.sold || 0) }], { name: 'Losses %', c: 'var(--red)', v: L.map((x) => x.pct || 0) }, (i, j) => key('l' + i + j, lossTable)), 'dx-wide');
 
