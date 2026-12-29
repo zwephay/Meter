@@ -36,7 +36,7 @@
   const $ = (id) => page.querySelector('#' + id);
   const f = (v) => v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const note = (t) => `<div class="state-box">${esc(t)}</div>`;
-  const norm = (s) => { const m = String(s).match(/(\d{1,2})\D+(\d{2,4})\s*$/); return m ? Number(m[1]) + '/' + Number(m[2]) % 100 : String(s); };
+  const norm = (s) => { const m = String(s).match(/(\d{1,2})\D+(\d{2,4})/); return m ? Number(m[1]) + '/' + Number(m[2]) % 100 : String(s); };
   const kpis = (list) => `<div class="ct-kpis">${list.map(([l, v], i) => `<div class="ct-card" style="animation-delay:${i * 60}ms"><small>${l}</small><b>${v}</b></div>`).join('')}</div>`;
 
   function donut(title, parts, clickable) {
