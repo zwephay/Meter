@@ -110,7 +110,10 @@
     return items.map((x, i) => `<button type="button" class="dx-row" ${x.k}><span>${esc(x.l)}</span><span><i style="--c:${color};width:${x.v / max * 100}%;animation-delay:${i * 50}ms"></i></span><b>${f(x.v)}</b></button>`).join('') || '<div class="dx-mut">Data မရှိပါ</div>';
   };
   function chart(labels, series, line, click, wide) {
-    const W = wide ? Math.max(page.clientWidth - 36, 360) : 600, H = 210, n = labels.length, step = W / Math.max(n, 1);
+    const pw = page.clientWidth || 900;
+    // wide = card spans every column; otherwise 4 of 6 columns on large screens
+    const box = !wide && pw >= 1100 ? (pw - 5 * 16) / 6 * 4 + 3 * 16 : pw;
+    const W = Math.max(Math.floor(box - 38), 260), H = 210, n = labels.length, step = W / Math.max(n, 1);
     const max = Math.max(...series.flatMap((s) => s.v), 1), bw = step * .7 / series.length;
     let out = [0, .5, 1].map((g) => `<line x1="0" x2="${W}" y1="${H - g * 185}" y2="${H - g * 185}" stroke="var(--border-soft)"/><text x="0" y="${H - g * 185 - 3}" font-size="9" fill="var(--text-faint)">${f(max * g, 0)}</text>`).join('');
     series.forEach((s, j) => s.v.forEach((v, i) => { const h = v / max * 185; out += `<rect ${click(i, j)} x="${i * step + step * .15 + j * bw}" y="${H - h}" width="${bw * .9}" height="${h}" rx="3" fill="${s.c}" style="animation-delay:${i * 35}ms"><title>${esc(labels[i])} ${s.name}: ${f(v)}</title></rect>`; }));
@@ -122,7 +125,7 @@
     const skip = Math.ceil(n / Math.max(Math.floor(W / 42), 1));
     out += labels.map((l, i) => i % skip ? '' : `<text x="${(i + .5) * step}" y="${H + 16}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${esc(l)}</text>`).join('');
     const legend = series.concat(line || []).map((s) => `<span class="dx-mut" style="margin-right:12px"><b style="color:${s.c}">●</b> ${s.name}</span>`).join('');
-    return n ? `<svg viewBox="0 0 ${W} ${H + 22}">${out}</svg>${legend}` : '<div class="dx-mut">Data မရှိပါ</div>';
+    return n ? `<svg viewBox="0 0 ${W} ${H + 22}" height="${H + 22}">${out}</svg>${legend}` : '<div class="dx-mut">Data မရှိပါ</div>';
   }
   function donut(parts) {
     const total = sum(parts, 'v'); let at = 0;
@@ -148,7 +151,7 @@
       const span = have.length ? have[0].m + ' – ' + have[have.length - 1].m + ' (' + have.length + ' လ)' : '';
       return `<button type="button" class="dx-card dx-kpi" style="--c:${c}" ${key('kpi' + k, lossTable)}><span class="dx-mut">${label} စုစုပေါင်း</span><b data-to="${total}" data-u="${unit}">—</b>
         <span class="dx-mut">${span}</span>
-        <svg viewBox="0 0 100 24" preserveAspectRatio="none" height="24"><polyline class="dx-line" pathLength="1" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" points="${have.map((x, i) => `${i * 100 / Math.max(have.length - 1, 1)},${24 - x[k] / max * 22}`).join(' ')}"/></svg></button>`;
+        <svg viewBox="0 0 100 24" preserveAspectRatio="none" height="24"><polyline fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" points="${have.map((x, i) => `${i * 100 / Math.max(have.length - 1, 1)},${24 - x[k] / max * 22}`).join(' ')}"/></svg></button>`;
     };
     let h = `<div class="dx-kpis">${kpi('ကောက်ခံငွေ', 'coll', C[2], '')}${kpi('ပေးချေငွေ', 'paid', C[0], '')}${kpi('ဝယ်ယူနစ်', 'bought', C[3], '')}${kpi('ရောင်းယူနစ်', 'sold', C[5], '')}${kpi('ပျောက်ဆုံးယူနစ်', 'lost', C[1], '')}${kpi('Losses', 'pct', 'var(--red)', '%')}</div>`;
 
@@ -157,7 +160,7 @@
     const t = { billed: sum(CM, 'billed'), col: sum(CM, 'collected'), dp: sum(CM, 'debtPaid'), open: sum(CM, 'debtOpen') };
     const monthTable = () => show('လအလိုက် ကောက်ခံမှု', ['လ', 'တောင်းခံ', 'ကောက်ခံ', 'ကြွေးဆောင်', 'ကြွေးကျန်'], CM.map((m) => [m.month, f(m.billed), f(m.collected), f(m.debtPaid), f(m.debtOpen)]));
     const rate = t.billed ? (t.col + t.dp) / t.billed * 100 : 0;
-    h += card('ကောက်ခံနိုင်မှုနှုန်း', `<div ${key('rate', monthTable)}><svg viewBox="0 0 100 58"><path d="M10 50A40 40 0 0 1 90 50" fill="none" stroke="var(--border-soft)" stroke-width="10" stroke-linecap="round"/><path class="dx-arc" d="M10 50A40 40 0 0 1 90 50" pathLength="100" fill="none" stroke="var(--green-2)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.min(rate, 100)} 100"/><text x="50" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">${rate.toFixed(1)}%</text></svg></div><div class="dx-mut">ကောက်ခံပြီး ${f(t.col + t.dp)} / တောင်းခံ ${f(t.billed)}</div>`);
+    h += card('ကောက်ခံနိုင်မှုနှုန်း', `<div ${key('rate', monthTable)}><svg viewBox="0 0 100 58" style="max-width:320px;margin:12px auto"><path d="M10 50A40 40 0 0 1 90 50" fill="none" stroke="var(--border-soft)" stroke-width="10" stroke-linecap="round"/><path class="dx-arc" d="M10 50A40 40 0 0 1 90 50" pathLength="100" fill="none" stroke="var(--green-2)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.min(rate, 100)} 100"/><text x="50" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">${rate.toFixed(1)}%</text></svg></div><div class="dx-mut">ကောက်ခံပြီး ${f(t.col + t.dp)} / တောင်းခံ ${f(t.billed)}</div>`);
 
     const all = [1, 2, 3, 4, 5, 6].map((n) => ({ n, v: CM.reduce((a, m) => a + ((m.counters[n] || {}).n || 0), 0) }));
     const openCounter = (n) => show('ကောင်တာ (' + n + ')', ['လ', 'အလုံးရေ', 'ဘတ်', 'ကျပ်'], CM.map((m) => { const c = m.counters[n] || {}; return [m.month, f(c.n || 0), f(c.baht || 0), f(c.kyat || 0)]; }),
@@ -222,6 +225,13 @@
     await Promise.all([worker(), worker(), worker()]);
     if (my === run) state.textContent = 'နောက်ဆုံးယူချိန် ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   }
+
+  let lastW = 0, rz = 0;
+  new ResizeObserver(() => {
+    const w = page.clientWidth;
+    if (!w || Math.abs(w - lastW) < 8) return;
+    lastW = w; clearTimeout(rz); rz = setTimeout(render, 200);
+  }).observe(page);
 
   page.addEventListener('click', (e) => {
     const s = e.target.closest('.dx-seg [data-v]');
