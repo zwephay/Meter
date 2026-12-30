@@ -41,7 +41,10 @@
 
   // money cards: baht and kyat totals of the given months
   const moneyCards = (months) => kpis([['တောင်းခံငွေ', 'billed'], ['ကောက်ခံရငွေ', 'collected'], ['ကြွေးကျန်ငွေ', 'debt'], ['ကြွေးကျန် ကောက်ခံရငွေ', 'debtPaid']].map(([label, key]) => {
-    const sum = (c) => months.reduce((a, m) => a + (m.money ? m.money[key][c] : 0), 0);
+    // collected = exactly the money of counters 1–6 shown in the chart below
+    const sum = (c) => months.reduce((a, m) => a + (key === 'collected'
+      ? [1, 2, 3, 4, 5, 6].reduce((s, n) => s + (m.counters[n] ? m.counters[n][c] : 0), 0)
+      : (m.money ? m.money[key][c] : 0)), 0);
     return [label, `฿${f(sum('baht'))}<br>${f(sum('kyat'))} ကျပ်`];
   }));
 
