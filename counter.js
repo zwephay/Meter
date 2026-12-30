@@ -39,6 +39,12 @@
   const norm = (s) => { const m = String(s).match(/(\d{1,2})\D+(\d{2,4})/); return m ? Number(m[1]) + '/' + Number(m[2]) % 100 : String(s); };
   const kpis = (list) => `<div class="ct-kpis">${list.map(([l, v], i) => `<div class="ct-card" style="animation-delay:${i * 60}ms"><small>${l}</small><b>${v}</b></div>`).join('')}</div>`;
 
+  // money cards: baht and kyat totals over all months
+  const moneyCards = (months) => kpis([['တောင်းခံငွေ', 'billed'], ['ကောက်ခံရငွေ', 'collected'], ['ကြွေးကျန်ငွေ', 'debt'], ['ကြွေးကျန် ကောက်ခံရငွေ', 'debtPaid']].map(([label, key]) => {
+    const sum = (c) => months.reduce((a, m) => a + (m.money ? m.money[key][c] : 0), 0);
+    return [label, `฿${f(sum('baht'))}<br>${f(sum('kyat'))} ကျပ်`];
+  }));
+
   function donut(title, parts, clickable) {
     const total = parts.reduce((a, p) => a + p.v, 0);
     let at = 0;
@@ -57,7 +63,7 @@
     return { n, label: 'ကောင်တာ (' + n + ')', v: c.n, color: COLORS[n - 1], extra: `<br><small>฿${f(c.baht)}${c.kyat ? ' · ' + f(c.kyat) + ' ကျပ်' : ''}</small>` };
   });
 
-  let data = null, losses = [], month = null, req = 0;
+  let data = null, losses = [], month = '__main__', req = 0;
 
   function drawMonths() {
     $('ctMonths').innerHTML = [['__main__', 'Main']].concat(data.months.map((m) => [m.month, m.month]))
@@ -67,7 +73,6 @@
   function draw() {
     req++;
     $('ctList').innerHTML = '';
-    if (month === null) { $('ctBody').innerHTML = note('လ သို့မဟုတ် Main ကို ရွေးပါ'); return; }
     if (month === '__main__') {
       const all = {}, t = { billed: 0, collected: 0, debtOpen: 0, debtPaid: 0 };
       data.months.forEach((m) => {
@@ -78,6 +83,7 @@
         });
       });
       $('ctBody').innerHTML = kpis([['တောင်းခံ', f(t.billed)], ['ကောက်ခံရရှိ', f(t.collected)], ['ကြွေးကျန်', f(t.debtOpen + t.debtPaid)], ['ကြွေးကျန် ကောက်ခံရရှိ', f(t.debtPaid)]])
+        + moneyCards(data.months)
         + `<div class="ct-grid">${donut('ကောက်ခံရရှိမှုနှင့် ကြွေးကျန်', [{ label: 'ကောက်ခံရရှိ', v: t.collected, color: COLORS[0] }, { label: 'ကြွေးကျန် ကောက်ခံရရှိ', v: t.debtPaid, color: COLORS[1] }, { label: 'ကြွေးကျန်', v: t.debtOpen, color: COLORS[2] }])}
           ${donut('ကောင်တာအလိုက် ကောက်ခံမှု', counterParts(all))}</div>`;
       return;
@@ -115,7 +121,7 @@
       data = d;
       drawMonths(); draw();
       const l = await api('losses');
-      if (!l.error) { losses = l.rows; if (month && month !== '__main__') draw(); }
+      if (!l.error) { losses = l.rows; if (month !== '__main__') draw(); }
     } catch (e) { $('ctBody').innerHTML = note('ချိတ်ဆက်၍ မရပါ'); }
   }
 
