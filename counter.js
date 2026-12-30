@@ -39,7 +39,7 @@
   const norm = (s) => { const m = String(s).match(/(\d{1,2})\D+(\d{2,4})/); return m ? Number(m[1]) + '/' + Number(m[2]) % 100 : String(s); };
   const kpis = (list) => `<div class="ct-kpis">${list.map(([l, v], i) => `<div class="ct-card" style="animation-delay:${i * 60}ms"><small>${l}</small><b>${v}</b></div>`).join('')}</div>`;
 
-  // money cards: baht and kyat totals over all months
+  // money cards: baht and kyat totals of the given months
   const moneyCards = (months) => kpis([['တောင်းခံငွေ', 'billed'], ['ကောက်ခံရငွေ', 'collected'], ['ကြွေးကျန်ငွေ', 'debt'], ['ကြွေးကျန် ကောက်ခံရငွေ', 'debtPaid']].map(([label, key]) => {
     const sum = (c) => months.reduce((a, m) => a + (m.money ? m.money[key][c] : 0), 0);
     return [label, `฿${f(sum('baht'))}<br>${f(sum('kyat'))} ကျပ်`];
@@ -95,6 +95,7 @@
     const days = Object.entries(m.days).map(([d, v]) => { const [a, b, c] = d.split('/').map(Number); return { d, v, t: new Date(c, b - 1, a).getTime() }; }).sort((a, b) => a.t - b.t);
     const max = Math.max(...days.map((d) => d.v), 1);
     $('ctBody').innerHTML = kpis([['မီတာလုံးရေ', f(m.billed)], ['ဝယ်ယူနစ်', f(bought)], ['ရောင်းယူနစ်', f(sold)], ['ပျောက်ဆုံးယူနစ်', f(lost)], ['ပျောက်ဆုံး %', bought && lost != null ? (lost / bought * 100).toFixed(2) + '%' : '—']])
+      + moneyCards([m])
       + `<div class="ct-grid"><div class="ct-card"><h3>နေ့အလိုက် ကောက်ခံရရှိသည့် အလုံးရေ</h3>${days.map((d, i) => `<div class="ct-row"><span>${d.d}</span><span><i style="width:${d.v / max * 100}%;animation-delay:${i * 30}ms"></i></span><b>${f(d.v)}</b></div>`).join('') || 'Data မရှိပါ'}</div>
         ${donut('ကောင်တာအလိုက် (နှိပ်၍ code ကြည့်ပါ)', counterParts(m.counters), true)}</div>`;
   }
