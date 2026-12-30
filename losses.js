@@ -30,14 +30,14 @@
     #pageLosses .ls-kpi .lbl{font-size:13px;color:var(--text-muted)}
     #pageLosses .ls-kpi .val{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:700;margin-top:10px;color:var(--accent,var(--text));word-break:break-word}
     #pageLosses .ls-kpi .sub{font-size:12.5px;color:var(--text-faint);margin-top:6px;line-height:1.5}
-    #pageLosses .ls-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+    #pageLosses .ls-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
     #pageLosses .ls-full{grid-column:1/-1}
-    @media (max-width:860px){ #pageLosses .ls-grid{grid-template-columns:1fr} }
+    @media (max-width:860px){ #pageLosses .ls-grid{grid-template-columns:minmax(0,1fr)} }
     #pageLosses .ls-legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:8px;font-size:12px;color:var(--text-muted)}
     #pageLosses .ls-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-    #pageLosses svg.ls-svg{width:100%;height:auto;display:block;overflow:visible}
-    #pageLosses .ls-ax{font-family:'IBM Plex Mono',monospace;font-size:10px;fill:#a89f8b}
-    #pageLosses .ls-ref{font-family:'IBM Plex Mono',monospace;font-size:10px;fill:#736c5c}
+    #pageLosses svg.ls-svg{width:100%;display:block;overflow:visible}
+    #pageLosses .ls-ax{font-family:'IBM Plex Mono',monospace;font-size:11px;fill:#a89f8b}
+    #pageLosses .ls-ref{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;fill:#736c5c;paint-order:stroke;stroke:#fffdf7;stroke-width:4px}
     #pageLosses .ls-empty{padding:30px 0;text-align:center;color:var(--text-faint);font-size:12.5px}
     #pageLosses .ls-scroll{max-height:520px;overflow:auto}
     #pageLosses table.ls-table{width:100%;min-width:820px;border-collapse:collapse;font-size:12.6px}
@@ -121,6 +121,16 @@
     if (e.target.closest('[data-tip]')) tip.classList.remove('show');
   });
 
+  // redraw when the width changes (window resize, rotate, tab shown)
+  let lastW = 0, rz = 0;
+  new ResizeObserver(() => {
+    const w = page.clientWidth;
+    if (!w || Math.abs(w - lastW) < 8) return;
+    lastW = w;
+    clearTimeout(rz);
+    rz = setTimeout(() => { if (state.loaded) render(); }, 200);
+  }).observe(page);
+
   function normalize(raw) {
     return raw.map((r) => {
       const bought = toNum(r.bought), sold = toNum(r.sold);
@@ -161,7 +171,10 @@
   }
 
   function chart(o) {
-    const W = 640, H = 240, pl = 56, pr = 12, pt = 14, pb = 30;
+    // 1 SVG unit = 1 screen pixel, so text and height never scale with the screen
+    const full = bodyEl.clientWidth || 900;
+    const box = o.half && window.innerWidth > 860 ? (full - 18) / 2 : full;
+    const W = Math.max(Math.floor(box - 38), 280), H = 260, pl = 72, pr = 34, pt = 14, pb = 30;
     const iw = W - pl - pr, ih = H - pt - pb, n = o.labels.length;
     const vals = o.series.flatMap((s) => s.values).filter((v) => v !== null);
     if (!vals.length) return '<div class="ls-empty">Data မရှိပါ</div>';
@@ -179,7 +192,7 @@
     const X = (i) => bar ? pl + band * (i + 0.5) : pl + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
     const id = 'lsg' + (++gid);
 
-    let s = `<svg viewBox="0 0 ${W} ${H}" class="ls-svg" role="img">`;
+    let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" class="ls-svg" role="img">`;
     s += `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${o.series[0].color}" stop-opacity=".28"/>
       <stop offset="100%" stop-color="${o.series[0].color}" stop-opacity="0"/></linearGradient></defs>`;
@@ -191,9 +204,10 @@
       s += `<text x="${pl - 8}" y="${y + 3.5}" text-anchor="end" class="ls-ax">${esc(o.yFmt(v))}</text>`;
     }
 
-    const skip = Math.ceil(n / 9);
+    // count back from the newest month so labels never collide
+    const skip = Math.ceil(n / Math.max(Math.floor(iw / 70), 1));
     o.labels.forEach((l, i) => {
-      if (i % skip === 0 || i === n - 1) {
+      if ((n - 1 - i) % skip === 0) {
         s += `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" class="ls-ax">${esc(l)}</text>`;
       }
     });
@@ -224,7 +238,7 @@
     refs.forEach((r) => {
       const y = Y(r.value);
       s += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="${r.color}" stroke-width="1.4" stroke-dasharray="6 4"/>`;
-      s += `<text x="${W - pr}" y="${y - 5}" text-anchor="end" class="ls-ref">${esc(r.label)}</text>`;
+      s += `<text x="${W - pr}" y="${y - 7}" text-anchor="end" class="ls-ref">${esc(r.label)}</text>`;
     });
 
     o.labels.forEach((l, i) => {
@@ -298,10 +312,10 @@
     const avgRef = overall !== null ? [{ value: overall, label: 'ပျမ်းမျှ ' + overall.toFixed(2) + '%', color: '#736c5c' }] : [];
     const c1 = chart({ type: 'line', labels, yFmt: (v) => v.toFixed(1) + '%', tipFmt: (v) => v.toFixed(2) + '%', refs: avgRef,
       series: [{ name: 'Losses %', color: '#b3423f', values: rows.map((r) => r.pct) }] });
-    const c2 = chart({ type: 'bar', labels, yFmt: (v) => f(v, 0), tipFmt: (v) => f(v),
+    const c2 = chart({ half: true, type: 'bar', labels, yFmt: (v) => f(v, 0), tipFmt: (v) => f(v),
       series: [{ name: 'ဝယ်ယူနစ်', color: '#3f5f9e', values: rows.map((r) => r.bought) },
                { name: 'ရောင်းယူနစ်', color: '#8fc169', values: rows.map((r) => r.sold) }] });
-    const c3 = chart({ type: 'bar', labels, yFmt: (v) => f(v, 0), tipFmt: (v) => money(v),
+    const c3 = chart({ half: true, type: 'bar', labels, yFmt: (v) => f(v, 0), tipFmt: (v) => money(v),
       series: [{ name: 'ပေးချေငွေ', color: '#a24d9c', values: rows.map((r) => r.paid) },
                { name: 'ကောက်ခံရငွေ', color: '#5c9740', values: rows.map((r) => r.coll) }] });
     const c4 = chart({ type: 'bar', labels, yFmt: (v) => f(v, 0), tipFmt: (v) => f(v), legend: true,
