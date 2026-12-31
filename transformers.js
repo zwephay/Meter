@@ -93,6 +93,13 @@
     } catch (e) { if (my === req) box.innerHTML = note('ချိတ်ဆက်၍ မရပါ'); }
   }
 
+  // called by the dashboard in the background, so the tab opens with data already here
+  window.transPrefetch = async () => {
+    if (seen['']) return;
+    const d = await api('transformers', { month: '' });
+    if (!d.error) seen[''] = seen[d.month] = d;
+  };
+
   async function load(fresh) {
     const no = ++loadNo;
     req++;                       // drop any history still loading
