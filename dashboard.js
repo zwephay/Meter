@@ -206,10 +206,8 @@
     const jobs = [
       get('losses', 'losses'), get('counter', 'counter'), get('debt', 'debtDetail'),
       get('days', 'dailySummary', { from: dmy(new Date(y, m - 1, 1)), to: dmy(new Date(y, m, 0)) }),
-      () => hasPerm('zero') && get('zero', 'zero')().then((d) => d && d.total && api('zeroMembers', { n: d.maxN, mode: 'exact', offset: 0, q: '' })),
-      () => hasPerm('tiers') && get('tiers', 'tiers', { month: '' })().then((d) => d && d.month && api('tierMembers', { month: d.month, tier: 0, offset: 0, q: '' })),
-      () => hasPerm('simData') && api('simData'),
-      () => hasPerm('monthly') && api('monthly').then((d) => d.months && Promise.all([...d.months.slice(-24).map((x) => api('monthly', { month: x })), api('monthly', { month: '__all__' })]))
+      get('zero', 'zero'),
+      get('tiers', 'tiers', { month: '' })
     ];
     const total = jobs.length, state = page.querySelector('#dxState');
     let done = 0;
@@ -224,6 +222,26 @@
     };
     await Promise.all([worker(), worker(), worker()]);
     if (my === run) state.textContent = 'နောက်ဆုံးယူချိန် ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    if (my === run) prefetch(my);
+  }
+
+  // other tabs' data, fetched quietly AFTER the dashboard is ready, two at a time
+  async function prefetch(my) {
+    const q = [
+      () => hasPerm('zero') && D.zero && D.zero.total && api('zeroMembers', { n: D.zero.maxN, mode: 'exact', offset: 0, q: '' }),
+      () => hasPerm('tiers') && D.tiers && D.tiers.month && api('tierMembers', { month: D.tiers.month, tier: 0, offset: 0, q: '' }),
+      () => hasPerm('counter') && window.transPrefetch && window.transPrefetch(),
+      () => hasPerm('simData') && api('simData'),
+      () => hasPerm('monthly') && api('monthly').then((d) => {
+        if (d.months) d.months.slice(-24).reverse().concat('__all__').forEach((x) => q.push(() => api('monthly', { month: x })));
+      })
+    ];
+    const worker = async () => {
+      while (q.length && my === run) {
+        try { await q.shift()(); } catch (e) { console.error(e); }
+      }
+    };
+    await Promise.all([worker(), worker()]);
   }
 
   let lastW = 0, rz = 0;
